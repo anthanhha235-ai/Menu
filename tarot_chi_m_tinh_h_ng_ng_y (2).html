@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarot - HangNgay | Chiêm Tinh & Tarot Cá Nhân</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // Bảng màu hệ Chiêm Tinh (Nâu vàng)
+                        mystic: {
+                            deep: '#130a06', 
+                            card: '#24140b', 
+                            gold: '#d4af37', 
+                            goldLight: '#f3e5ab', 
+                            beige: '#dfd0c6', 
+                            beigeDark: '#a39081' 
+                        },
+                        // Bảng màu hệ Tarot (Xanh lá olive/Kem từ ảnh mẫu)
+                        tarot: {
+                            bg: '#3d5132',     // Nền xanh lá đậm
+                            card: '#4a613d',   // Nền thẻ xanh sáng hơn chút
+                            cream: '#f4ebd8',  // Chữ màu kem/vàng nhạt
+                            accent: '#b8c99d'  // Màu nhấn xanh nhạt
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #130a06; }
+        ::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 4px; }
+        
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        @keyframes gold-pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+        .animate-gold-pulse { animation: gold-pulse 3s infinite; }
+
+        /* Smooth view transitions */
+        .fade-enter { opacity: 0; transform: translateY(10px); }
+        .fade-enter-active { opacity: 1; transform: translateY(0); transition: opacity 500ms, transform 500ms; }
+    </style>
+</head>
+<body class="bg-mystic-deep text-mystic-beige font-sans antialiased relative min-h-screen overflow-x-hidden selection:bg-mystic-gold selection:text-mystic-deep">
+
+    <!-- Floating Toast Notification for copy confirmation -->
+    <div id="copy-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#eedebb] text-[#3d5132] px-6 py-3 rounded-full shadow-2xl items-center gap-2 text-xs font-bold animate-pulse transition-all">
+        <span>✨ Đã sao chép thông tin! Bạn có thể dán gửi cho Tarot Hằng Ngày rồi đó! ✨</span>
+    </div>
+
+    <!-- Bầu trời sao chuyển động nhẹ sau nền -->
+    <canvas id="starfield" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 opacity-40"></canvas>
+
+    <!-- MÀN HÌNH CHỌN DỊCH VỤ (LANDING VIEW) -->
+    <div id="view-landing" class="relative z-20 min-h-screen flex flex-col items-center justify-center p-4 bg-mystic-deep/90 backdrop-blur-sm transition-all duration-700">
+        <div class="text-center mb-12 animate-bounce mt-[-10vh]">
+            <div class="w-20 h-20 mx-auto rounded-full border-2 border-mystic-gold/40 flex items-center justify-center mb-4 bg-mystic-card shadow-[0_0_30px_rgba(212,175,55,0.2)]">
+                <span class="text-mystic-gold font-serif text-4xl">🌙</span>
+            </div>
+            <h1 class="font-serif text-3xl md:text-5xl font-bold tracking-widest text-mystic-gold mb-2">TAROT HANGNGAY</h1>
+            <p class="text-sm tracking-widest text-mystic-beigeDark uppercase">Lắng nghe vũ trụ & Trực giác</p>
+        </div>
+
+        <h2 class="font-serif text-xl md:text-2xl text-white mb-8">Bạn muốn tìm hiểu về điều gì hôm nay?</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl">
+            <!-- Cửa Chiêm Tinh -->
+            <div onclick="switchView('astrology')" class="group cursor-pointer relative overflow-hidden rounded-3xl border border-mystic-gold/30 bg-mystic-card/80 p-8 text-center hover:border-mystic-gold hover:shadow-[0_0_40px_rgba(212,175,55,0.3)] transition-all duration-500 transform hover:-translate-y-2">
+                <div class="absolute inset-0 bg-gradient-to-br from-mystic-gold/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div class="text-5xl text-mystic-gold mb-4"><i class="fa-solid fa-compass"></i></div>
+                <h3 class="font-serif text-2xl font-bold text-mystic-gold mb-2">Xem Chiêm Tinh</h3>
+                <p class="text-sm text-mystic-beigeDark">Bản đồ sao cá nhân, dự báo tương lai, độ hòa hợp cặp đôi dựa trên ngày giờ sinh.</p>
+                <div class="mt-6 inline-block border-b border-mystic-gold text-mystic-gold text-sm pb-1 group-hover:px-4 transition-all duration-300">Khám Phá Ngay</div>
+            </div>
+
+            <!-- Cửa Tarot -->
+            <div onclick="switchView('tarot')" class="group cursor-pointer relative overflow-hidden rounded-3xl border border-tarot-cream/30 bg-tarot-bg p-8 text-center hover:border-tarot-cream hover:shadow-[0_0_40px_rgba(244,235,216,0.3)] transition-all duration-500 transform hover:-translate-y-2">
+                <div class="absolute inset-0 bg-gradient-to-br from-tarot-cream/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div class="text-5xl text-tarot-cream mb-4"><i class="fa-solid fa-cards-blank"></i></div>
+                <h3 class="font-serif text-2xl font-bold text-tarot-cream mb-2">Xem Bài Tarot</h3>
+                <p class="text-sm text-tarot-cream/70">Giải đáp nhanh các câu hỏi lẻ, chuyên sâu về Tình yêu, Công việc, Tương lai.</p>
+                <div class="mt-6 inline-block border-b border-tarot-cream text-tarot-cream text-sm pb-1 group-hover:px-4 transition-all duration-300">Khám Phá Ngay</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NỘI DUNG CHÍNH CỦA TRANG (Ẩn lúc đầu) -->
+    <div id="main-app" class="hidden opacity-0 transition-opacity duration-700">
+        <!-- Header -->
+        <header id="main-header" class="relative z-40 border-b border-mystic-gold/10 bg-mystic-deep/80 backdrop-blur-md sticky top-0 transition-colors duration-500">
+            <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <a href="#" onclick="switchView('landing'); return false;" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 rounded-full border border-mystic-gold/40 flex items-center justify-center group-hover:border-mystic-gold transition-colors">
+                        <span class="text-mystic-gold font-serif text-lg">🌙</span>
+                    </div>
+                    <div>
+                        <h1 class="font-serif text-lg font-bold tracking-widest text-mystic-gold leading-tight">TAROT HANGNGAY</h1>
+                        <p class="text-[9px] tracking-widest text-mystic-beigeDark uppercase">IG: @tarot_hangngay</p>
+                    </div>
+                </a>
+                
+                <nav class="flex flex-wrap justify-center items-center gap-4 sm:gap-6 text-xs sm:text-sm font-medium tracking-wide">
+                    <button onclick="switchView('landing')" class="text-mystic-beigeDark hover:text-white transition-colors"><i class="fa-solid fa-arrow-left-rotate mr-1"></i> Đổi Dịch Vụ</button>
+                    <a href="#dat-lich" class="bg-mystic-gold text-mystic-deep font-semibold px-4 py-2 rounded-full hover:bg-mystic-goldLight transition-all hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(212,175,55,0.2)]">Đặt Lịch Xem</a>
+                </nav>
+            </div>
+        </header>
+
+        <!-- ============================================== -->
+        <!-- VIEW: CHIÊM TINH HỌC -->
+        <!-- ============================================== -->
+        <div id="view-astrology" class="hidden">
+            <!-- Hero Section -->
+            <section class="relative z-10 max-w-6xl mx-auto px-4 pt-12 pb-16 text-center">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-mystic-gold/20 bg-mystic-card/60 backdrop-blur-sm text-xs text-mystic-gold mb-6 animate-pulse">
+                    <span class="w-2 h-2 rounded-full bg-mystic-gold"></span>
+                    Giải Mã Bản Đồ Sao & Bản Thể Vũ Trụ
+                </div>
+                
+                <h2 class="font-serif text-4xl sm:text-6xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-mystic-goldLight via-mystic-gold to-[#f0d886] leading-tight">
+                    Thấu Hiểu Bản Thân <br class="hidden sm:inline"> Định Hướng Tương Lai
+                </h2>
+                
+                <p class="max-w-2xl mx-auto text-mystic-beigeDark text-base mb-8 leading-relaxed">
+                    Mỗi con người sinh ra đều mang một bản đồ định mệnh riêng biệt. Hãy cùng <span class="text-mystic-gold">Tarot Hằng Ngày</span> mở cánh cửa tâm hồn thông qua Chiêm Tinh Học cổ điển.
+                </p>
+            </section>
+
+            <!-- Menu Services Section -->
+            <section id="menu-chiem-tinh" class="relative z-10 max-w-6xl mx-auto px-4 pb-16">
+                <div class="text-center mb-10">
+                    <span class="text-xs uppercase tracking-[0.2em] text-mystic-gold">Chi Tiết Biểu Phí</span>
+                    <h3 class="font-serif text-3xl font-bold text-mystic-gold mt-2">MENU XEM CHIÊM TINH CÁ NHÂN</h3>
+                </div>
+
+                <!-- Grid Services Astrology (Keep same as old) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Bản đồ sao -->
+                    <div class="bg-mystic-card/50 border border-mystic-gold/15 rounded-2xl p-6 flex flex-col justify-between hover:border-mystic-gold/50 transition-all">
+                        <div>
+                            <h4 class="font-serif text-lg font-bold text-mystic-gold mb-1">BẢN ĐỒ SAO CÁ NHÂN</h4>
+                            <div class="text-2xl font-bold text-white mb-4">150.000đ</div>
+                            <ul class="space-y-2 text-xs text-mystic-beige/90 border-t border-mystic-gold/10 pt-4">
+                                <li>✦ Phân tích tính cách cốt lõi.</li>
+                                <li>✦ Điểm mạnh, điểm yếu nổi bật.</li>
+                                <li>✦ Năng khiếu và tiềm năng.</li>
+                                <li>✦ Cách tiếp nhận cảm xúc & mqh.</li>
+                                <li>✦ Định hướng phát triển.</li>
+                            </ul>
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-mystic-gold/5">
+                            <button onclick="selectPackage('Bản Đồ Sao Cá Nhân (150K)')" class="w-full py-2.5 rounded-lg bg-mystic-gold/10 hover:bg-mystic-gold text-mystic-gold hover:text-mystic-deep font-semibold text-xs transition-all">ĐĂNG KÝ GÓI</button>
+                        </div>
+                    </div>
+
+                    <!-- Dự báo -->
+                    <div class="bg-mystic-card/50 border border-mystic-gold/15 rounded-2xl p-6 flex flex-col justify-between hover:border-mystic-gold/50 transition-all">
+                        <div>
+                            <h4 class="font-serif text-lg font-bold text-mystic-gold mb-1">DỰ BÁO 3 - 6 THÁNG TỚI</h4>
+                            <div class="text-2xl font-bold text-white mb-4">199.000đ</div>
+                            <ul class="space-y-2 text-xs text-mystic-beige/90 border-t border-mystic-gold/10 pt-4">
+                                <li>✦ Tổng quan năng lượng sắp tới.</li>
+                                <li>✦ Công việc & Học tập.</li>
+                                <li>✦ Tình cảm & các mối quan hệ.</li>
+                                <li>✦ Tài chính.</li>
+                                <li>✦ Các mốc thời gian đáng chú ý.</li>
+                            </ul>
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-mystic-gold/5">
+                            <button onclick="selectPackage('Dự Báo 3-6 Tháng Tới (199K)')" class="w-full py-2.5 rounded-lg bg-mystic-gold/10 hover:bg-mystic-gold text-mystic-gold hover:text-mystic-deep font-semibold text-xs transition-all">ĐĂNG KÝ GÓI</button>
+                        </div>
+                    </div>
+
+                    <!-- Combo -->
+                    <div class="bg-gradient-to-b from-[#2e1d13] to-mystic-card border border-mystic-gold rounded-2xl p-6 flex flex-col justify-between hover:-translate-y-1 transition-all relative">
+                        <div class="absolute right-0 top-0 bg-mystic-gold text-mystic-deep text-[10px] font-bold px-3 py-1 rounded-bl-xl uppercase">BÁN CHẠY</div>
+                        <div>
+                            <h4 class="font-serif text-lg font-bold text-mystic-gold mb-1">COMBO TOÀN DIỆN</h4>
+                            <div class="text-2xl font-bold text-white mb-4">399.000đ</div>
+                            <ul class="space-y-2 text-xs text-mystic-beige/90 border-t border-mystic-gold/20 pt-4">
+                                <li>★ Bản đồ sao cá nhân.</li>
+                                <li>★ Tình yêu & các mối quan hệ.</li>
+                                <li>★ Sự nghiệp & Tài chính.</li>
+                                <li>★ Dự báo 6 tháng tới.</li>
+                            </ul>
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-mystic-gold/15">
+                            <button onclick="selectPackage('Combo Toàn Diện (399K)')" class="w-full py-2.5 rounded-lg bg-mystic-gold text-mystic-deep font-bold text-xs transition-all">ĐĂNG KÝ GÓI</button>
+                        </div>
+                    </div>
+
+                    <!-- Cặp đôi -->
+                    <div class="bg-mystic-card/50 border border-mystic-gold/15 rounded-2xl p-6 flex flex-col justify-between hover:border-mystic-gold/50 transition-all">
+                        <div>
+                            <h4 class="font-serif text-lg font-bold text-mystic-gold mb-1">ĐỘ HÒA HỢP CẶP ĐÔI</h4>
+                            <div class="text-2xl font-bold text-white mb-4">250.000đ</div>
+                            <ul class="space-y-2 text-xs text-mystic-beige/90 border-t border-mystic-gold/10 pt-4">
+                                <li>✦ So sánh hai bản đồ sao.</li>
+                                <li>✦ Tình yêu & các mối quan hệ.</li>
+                                <li>✦ Những khác biệt cần thấu hiểu.</li>
+                                <li>✦ Tiềm năng phát triển.</li>
+                                <li>✦ Gợi ý cách cải thiện kết nối.</li>
+                            </ul>
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-mystic-gold/5">
+                            <button onclick="selectPackage('So Sánh Hòa Hợp Cặp Đôi (250K)')" class="w-full py-2.5 rounded-lg bg-mystic-gold/10 hover:bg-mystic-gold text-mystic-gold hover:text-mystic-deep font-semibold text-xs transition-all">ĐĂNG KÝ GÓI</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-12 bg-mystic-deep/50 p-6 rounded-xl border border-mystic-gold/10 text-center max-w-3xl mx-auto">
+                    <h5 class="text-mystic-gold font-serif mb-2">🎁 MỖI GÓI XEM ĐỀU BAO GỒM:</h5>
+                    <p class="text-xs text-mystic-beigeDark leading-loose">
+                        Phân tích dựa trên ngày, giờ và nơi sinh. <br>
+                        Tư vấn trực tiếp qua tin nhắn hoặc cuộc gọi. <br>
+                        <strong>Tặng File PDF tổng hợp nội dung đã xem.</strong> <br>
+                        Khách có thể đặt câu hỏi bổ sung trong vòng 7 ngày sau buổi xem.
+                    </p>
+                </div>
+            </section>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- VIEW: MENU TAROT MỚI (Dựa trên ảnh) -->
+        <!-- ============================================== -->
+        <div id="view-tarot" class="hidden">
+            <section class="relative z-10 w-full bg-tarot-bg py-16 text-tarot-cream">
+                <div class="max-w-5xl mx-auto px-4">
+                    
+                    <!-- Tarot Header -->
+                    <div class="text-center mb-12 border-b-2 border-tarot-cream/20 pb-8 relative">
+                        <p class="uppercase tracking-[0.3em] text-xs font-bold mb-2">Tarot_HangNgay</p>
+                        <h2 class="font-serif text-6xl md:text-8xl font-black uppercase text-tarot-cream tracking-tighter">MENU</h2>
+                        <div class="absolute -top-6 -right-4 sm:right-10 opacity-20 w-32 h-32 bg-tarot-cream rounded-full mix-blend-overlay blur-2xl pointer-events-none"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 relative">
+                        
+                        <!-- Cột Trái: Dịch vụ lẻ -->
+                        <div class="md:col-span-5 bg-tarot-card p-6 rounded-xl border border-tarot-cream/10">
+                            <h3 class="font-serif text-2xl font-bold uppercase mb-6 flex items-center gap-2">
+                                <i class="fa-solid fa-dove text-tarot-accent"></i> Dịch vụ lẻ
+                            </h3>
+                            
+                            <div class="space-y-6">
+                                <!-- Item -->
+                                <div class="group cursor-pointer" onclick="selectPackage('Tarot - Yes/No (7K)')">
+                                    <div class="flex justify-between items-baseline mb-1">
+                                        <h4 class="font-bold text-lg group-hover:text-tarot-accent transition-colors">yes / no</h4>
+                                        <span class="font-bold text-xl">7K</span>
+                                    </div>
+                                    <p class="text-[11px] text-tarot-cream/70 leading-relaxed">có thể trả lời câu hỏi dạng yes/no, hoặc không chắc chắn / mơ hồ trong vài trường hợp ở tương lai.</p>
+                                </div>
+                                
+                                <div class="border-t border-tarot-cream/10"></div>
+                                
+                                <!-- Item -->
+                                <div class="group cursor-pointer" onclick="selectPackage('Tarot - 1/3 Câu Lẻ (15K-35K)')">
+                                    <div class="flex justify-between items-baseline mb-1">
+                                        <h4 class="font-bold text-lg group-hover:text-tarot-accent transition-colors">1 / 3 câu lẻ</h4>
+                                        <span class="font-bold text-xl">15K - 35K</span>
+                                    </div>
+                                    <p class="text-[11px] text-tarot-cream/70 leading-relaxed">trả lời nhanh chóng về các câu hỏi cụ thể.</p>
+                                </div>
+                                
+                                <div class="border-t border-tarot-cream/10"></div>
+
+                                <!-- Item -->
+                                <div class="group cursor-pointer" onclick="selectPackage('Tarot - 1/3 Câu Chuyên Sâu (35K-75K)')">
+                                    <div class="flex justify-between items-baseline mb-1">
+                                        <h4 class="font-bold text-lg group-hover:text-tarot-accent transition-colors">1 / 3 câu chuyên sâu</h4>
+                                        <span class="font-bold text-xl">35K - 75K</span>
+                                    </div>
+                                    <p class="text-[11px] text-tarot-cream/70 leading-relaxed">trả lời chuyên sâu về các câu hỏi cụ thể.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cột Phải: Dịch vụ đặc biệt -->
+                        <div class="md:col-span-7 bg-[#eedebb] text-[#3d5132] p-6 rounded-xl relative overflow-hidden">
+                            <h3 class="font-serif text-2xl font-bold uppercase mb-6">• Dịch vụ đặc biệt</h3>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10">
+                                <!-- Tình Yêu -->
+                                <div class="bg-white/30 backdrop-blur-sm p-4 rounded-lg cursor-pointer hover:bg-white/50 transition-colors" onclick="selectPackage('Tarot - Chuyên Sâu Tình Yêu (65K)')">
+                                    <div class="font-bold text-xl mb-1">65K</div>
+                                    <h4 class="font-black uppercase mb-1">Tình Yêu</h4>
+                                    <p class="text-xs font-medium leading-tight">3 câu chuyên sâu về <strong>tình yêu</strong> không tính thời gian</p>
+                                </div>
+                                
+                                <!-- Công Việc -->
+                                <div class="bg-white/30 backdrop-blur-sm p-4 rounded-lg cursor-pointer hover:bg-white/50 transition-colors" onclick="selectPackage('Tarot - Chuyên Sâu Công Việc (60K)')">
+                                    <div class="font-bold text-xl mb-1">60K</div>
+                                    <h4 class="font-black uppercase mb-1">Công Việc</h4>
+                                    <p class="text-xs font-medium leading-tight">3 câu chuyên sâu về <strong>công việc</strong> không tính thời gian</p>
+                                </div>
+                                
+                                <!-- MMC NYC -->
+                                <div class="bg-white/30 backdrop-blur-sm p-4 rounded-lg cursor-pointer hover:bg-white/50 transition-colors" onclick="selectPackage('Tarot - MMC/NYC/CRUSH (65K)')">
+                                    <div class="font-bold text-xl mb-1">65K</div>
+                                    <h4 class="font-black uppercase mb-1">MMC/NYC/CRUSH</h4>
+                                    <p class="text-xs font-medium leading-tight">3 câu chuyên sâu về mmc/nyc/crush không tính thời gian</p>
+                                </div>
+                                
+                                <!-- Tương Lai -->
+                                <div class="bg-white/30 backdrop-blur-sm p-4 rounded-lg cursor-pointer hover:bg-white/50 transition-colors" onclick="selectPackage('Tarot - Tương Lai Xa/Gần (60K-100K)')">
+                                    <div class="font-bold text-xl mb-1">60K/100K</div>
+                                    <h4 class="font-black uppercase mb-1">Tương Lai Xa/Gần</h4>
+                                    <p class="text-xs font-medium leading-tight">3 câu chuyên sâu về tương lai xa gần không tính thời gian</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Hàng Dưới: Dịch vụ thời gian -->
+                    <div class="mt-8 bg-tarot-card p-6 rounded-xl border border-tarot-cream/10">
+                        <h3 class="font-serif text-2xl font-bold uppercase mb-6 text-tarot-accent">Dịch vụ thời gian</h3>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="group cursor-pointer border border-tarot-cream/10 p-4 rounded-lg hover:bg-tarot-bg transition-colors" onclick="selectPackage('Tarot - Gói 10 Phút (30K)')">
+                                <h4 class="font-bold text-lg mb-1 group-hover:text-tarot-accent">10 phút</h4>
+                                <div class="font-bold text-xl mb-2">30K</div>
+                                <p class="text-[10px] text-tarot-cream/70">trả lời các câu hỏi trong vòng 10p</p>
+                            </div>
+                            <div class="group cursor-pointer border border-tarot-cream/10 p-4 rounded-lg hover:bg-tarot-bg transition-colors" onclick="selectPackage('Tarot - Gói 30 Phút (85K)')">
+                                <h4 class="font-bold text-lg mb-1 group-hover:text-tarot-accent">30 phút</h4>
+                                <div class="font-bold text-xl mb-2">85K</div>
+                                <p class="text-[10px] text-tarot-cream/70">trả lời các câu hỏi trong vòng 30p</p>
+                            </div>
+                            <div class="group cursor-pointer border border-tarot-cream/10 p-4 rounded-lg hover:bg-tarot-bg transition-colors" onclick="selectPackage('Tarot - Gói 60 Phút (150K)')">
+                                <h4 class="font-bold text-lg mb-1 group-hover:text-tarot-accent">60 Phút</h4>
+                                <div class="font-bold text-xl mb-2">150K</div>
+                                <p class="text-[10px] text-tarot-cream/70">trả lời các câu hỏi trong vòng 60p</p>
+                            </div>
+                            <div class="group cursor-pointer border border-tarot-cream/10 p-4 rounded-lg hover:bg-tarot-bg transition-colors" onclick="selectPackage('Tarot - Gói 120 Phút (300K)')">
+                                <h4 class="font-bold text-lg mb-1 group-hover:text-tarot-accent">120 Phút</h4>
+                                <div class="font-bold text-xl mb-2">300K</div>
+                                <p class="text-[10px] text-tarot-cream/70">trả lời các câu hỏi trong vòng 120p</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 text-center bg-[#eedebb] text-[#3d5132] p-4 rounded-xl font-bold text-sm">
+                        <i class="fa-brands fa-instagram text-xl mr-2"></i> Liên Hệ Trực Tiếp IG: @tarot_hangngay (Backup: @h.tantaii.8 / @h.phucc.08)
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- Interactive Tarot Game Section (Shared from old design, embedded in Tarot View) -->
+            <section id="tarot-interactive" class="relative z-10 max-w-6xl mx-auto px-4 py-16">
+                <div class="bg-tarot-card border border-tarot-cream/20 rounded-3xl p-6 sm:p-10 text-tarot-cream text-center">
+                    <h3 class="font-serif text-2xl font-bold mb-2">Rút Bài Tarot Hằng Ngày</h3>
+                    <p class="text-xs mb-8 opacity-80">Tập trung vào câu hỏi và chọn một lá bài bên dưới.</p>
+                    <div class="flex flex-wrap justify-center gap-6 py-4 perspective-1000" id="tarot-deck">
+                        <!-- Javascript generates cards here -->
+                    </div>
+                    <div id="reading-result" class="hidden mt-12 bg-tarot-bg border border-tarot-accent p-6 rounded-2xl">
+                        <h4 id="result-card-title" class="font-serif text-2xl font-bold text-tarot-accent mb-2">Title</h4>
+                        <p id="result-card-keywords" class="text-xs italic mb-4 opacity-70">Keys</p>
+                        <p id="result-card-meaning" class="text-sm leading-relaxed mb-6">Meaning...</p>
+                        <button onclick="resetTarot()" class="text-xs underline hover:text-tarot-accent">Rút lá khác</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- FORM ĐẶT LỊCH CHUNG (Dùng cho cả 2 view) -->
+        <!-- ============================================== -->
+        <section id="dat-lich" class="relative z-10 max-w-4xl mx-auto px-4 py-16 scroll-mt-24 transition-all duration-500">
+            <div id="booking-container" class="bg-gradient-to-br from-mystic-card to-mystic-deep border border-mystic-gold/30 rounded-3xl p-6 sm:p-10 shadow-2xl relative">
+                <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-mystic-gold text-mystic-deep text-xs font-bold px-4 py-1 rounded-full uppercase tracking-wider">
+                    Form Đặt Lịch
+                </div>
+                
+                <div class="text-center mb-8 mt-2">
+                    <h3 class="font-serif text-2xl sm:text-3xl font-bold text-mystic-gold">Gửi Yêu Cầu Dịch Vụ</h3>
+                    <p class="text-xs text-mystic-beigeDark mt-2">Điền thông tin bên dưới. Hệ thống sẽ tối ưu câu hỏi theo dịch vụ bạn chọn.</p>
+                </div>
+
+                <form id="booking-form" onsubmit="handleBooking(event)" class="space-y-6">
+                    
+                    <!-- Lựa chọn Gói Dịch Vụ -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-mystic-gold mb-2">Lựa chọn Gói Dịch Vụ <span class="text-red-500">*</span></label>
+                        <select id="form-package" required onchange="handlePackageChange()" class="w-full bg-mystic-deep border border-mystic-gold/20 rounded-xl px-4 py-3 text-sm focus:border-mystic-gold focus:outline-none text-mystic-beige cursor-pointer">
+                            <option value="" disabled selected>-- Vui lòng chọn gói --</option>
+                            <optgroup label="CHIÊM TINH HỌC (Cần thông tin sinh)" class="bg-[#2a1a10] font-bold">
+                                <option value="Bản Đồ Sao Cá Nhân (150K)">Bản Đồ Sao Cá Nhân - 150K</option>
+                                <option value="Dự Báo 3-6 Tháng Tới (199K)">Dự Báo 3-6 Tháng Tới - 199K</option>
+                                <option value="Combo Toàn Diện (399K)">Combo Toàn Diện - 399K</option>
+                                <option value="So Sánh Hòa Hợp Cặp Đôi (250K)">Hòa Hợp Cặp Đôi - 250K</option>
+                            </optgroup>
+                            <optgroup label="TAROT TRỰC GIÁC (Không cần giờ sinh)" class="bg-[#3d5132] font-bold">
+                                <option value="Tarot - Yes/No (7K)">Yes/No - 7K</option>
+                                <option value="Tarot - 1/3 Câu Lẻ (15K-35K)">1/3 Câu Lẻ - 15K-35K</option>
+                                <option value="Tarot - 1/3 Câu Chuyên Sâu (35K-75K)">1/3 Câu Chuyên Sâu - 35K-75K</option>
+                                <option value="Tarot - Chuyên Sâu Tình Yêu (65K)">Đặc biệt: Tình Yêu - 65K</option>
+                                <option value="Tarot - Chuyên Sâu Công Việc (60K)">Đặc biệt: Công Việc - 60K</option>
+                                <option value="Tarot - MMC/NYC/CRUSH (65K)">Đặc biệt: MMC/NYC/CRUSH - 65K</option>
+                                <option value="Tarot - Tương Lai Xa/Gần (60K-100K)">Đặc biệt: Tương Lai Xa/Gần - 60-100K</option>
+                                <option value="Tarot - Gói 10 Phút (30K)">Gói Thời Gian: 10 Phút - 30K</option>
+                                <option value="Tarot - Gói 30 Phút (85K)">Gói Thời Gian: 30 Phút - 85K</option>
+                                <option value="Tarot - Gói 60 Phút (150K)">Gói Thời Gian: 60 Phút - 150K</option>
+                                <option value="Tarot - Gói 120 Phút (300K)">Gói Thời Gian: 120 Phút - 300K</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <!-- Name input -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-mystic-gold mb-2">Họ Tên / Nickname <span class="text-red-500">*</span></label>
+                            <input type="text" id="form-name" required placeholder="Ví dụ: Khánh Linh" class="w-full bg-mystic-deep/60 border border-mystic-gold/20 rounded-xl px-4 py-3 text-sm focus:border-mystic-gold focus:outline-none placeholder:text-mystic-beigeDark/50">
+                        </div>
+                        
+                        <!-- Instagram Handle -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-mystic-gold mb-2">Instagram Của Bạn <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-3.5 text-mystic-gold/60 text-sm">@</span>
+                                <input type="text" id="form-ig" required placeholder="tarot_hangngay" class="w-full bg-mystic-deep/60 border border-mystic-gold/20 rounded-xl pl-8 pr-4 py-3 text-sm focus:border-mystic-gold focus:outline-none placeholder:text-mystic-beigeDark/50">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Email Field (New Feature) -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-mystic-gold mb-2 flex items-center gap-2">
+                            Email (Nhận File PDF kết quả) <span class="text-mystic-goldLight text-[10px] normal-case bg-mystic-gold/10 px-2 py-0.5 rounded">*Khuyên dùng</span>
+                        </label>
+                        <input type="email" id="form-email" placeholder="example@gmail.com" class="w-full bg-mystic-deep/60 border border-mystic-gold/20 rounded-xl px-4 py-3 text-sm focus:border-mystic-gold focus:outline-none placeholder:text-mystic-beigeDark/50">
+                    </div>
+
+                    <!-- Khu vực thông tin khai sinh (Sẽ ẩn nếu chọn Tarot) -->
+                    <div id="birth-info-section" class="bg-mystic-deep/40 border border-mystic-gold/20 rounded-2xl p-4 sm:p-6 space-y-4 transition-all duration-500 origin-top">
+                        <p class="text-xs text-mystic-gold font-medium"><i class="fa-solid fa-circle-info mr-1"></i> THÔNG TIN KHAI SINH <span class="text-mystic-beige/70">(Bắt buộc đối với dịch vụ Chiêm Tinh)</span></p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-mystic-beigeDark mb-1">Ngày sinh dương lịch *</label>
+                                <input type="date" id="form-dob" class="birth-input w-full bg-mystic-deep/60 border border-mystic-gold/20 rounded-lg px-3 py-2 text-xs focus:border-mystic-gold focus:outline-none text-mystic-beige">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-mystic-beigeDark mb-1">Giờ sinh chính xác *</label>
+                                <input type="time" id="form-tob" class="birth-input w-full bg-mystic-deep/60 border border-mystic-gold/20 rounded-lg px-3 py-2 text-xs focus:border-mystic-gold focus:outline-none text-mystic-beige">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-mystic-beigeDark mb-1">Nơi sinh (Tỉnh/Thành) *</label>
+                                <input type="text" id="form-pob" placeholder="Ví dụ: TP. HCM" class="birth-input w-full bg-mystic-deep/60 border border-mystic-gold/20 rounded-lg px-3 py-2 text-xs focus:border-mystic-gold focus:outline-none text-mystic-beige placeholder:text-mystic-beigeDark/50">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lời nhắn -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-mystic-gold mb-2">Câu hỏi cụ thể hoặc Lưu ý</label>
+                        <textarea id="form-message" rows="3" placeholder="Ghi chú câu hỏi Tarot của bạn, hoặc các vấn đề Chiêm tinh bạn muốn tập trung sâu..." class="w-full bg-mystic-deep/60 border border-mystic-gold/20 rounded-xl px-4 py-3 text-sm focus:border-mystic-gold focus:outline-none placeholder:text-mystic-beigeDark/50"></textarea>
+                    </div>
+
+                    <button id="submit-btn" type="submit" class="w-full py-4 rounded-xl bg-gradient-to-r from-mystic-gold to-yellow-500 text-mystic-deep font-bold text-sm tracking-wider hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all transform hover:-translate-y-0.5 active:scale-95 duration-300">
+                        GỬI YÊU CẦU ĐẶT LỊCH
+                    </button>
+                    <p class="text-[10px] text-center text-mystic-beigeDark mt-2 italic">*Hệ thống sẽ mở ứng dụng Mail trên máy bạn để gửi thẳng thông tin này đến hộp thư của Tarot Hằng Ngày.</p>
+                </form>
+
+                <!-- Success State -->
+                <div id="booking-success" class="hidden text-center space-y-6 py-8">
+                    <div class="w-16 h-16 bg-mystic-gold/10 border border-mystic-gold rounded-full flex items-center justify-center mx-auto text-mystic-gold text-2xl animate-bounce">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-serif text-2xl font-bold text-mystic-gold">Yêu Cầu Đã Được Ghi Nhận!</h4>
+                        <p class="text-sm text-mystic-beige/90 mt-2">Cảm ơn <span id="success-username" class="text-white font-bold">bạn</span>.</p>
+                    </div>
+                    
+                    <div class="bg-mystic-deep/80 border border-mystic-gold/30 p-6 rounded-2xl max-w-md mx-auto space-y-3 text-left text-xs">
+                        <p><strong>Dịch vụ:</strong> <span id="success-package" class="text-mystic-gold"></span></p>
+                        <p><strong>Email nhận PDF:</strong> <span id="success-email"></span></p>
+                        <p id="success-birth-wrap"><strong>Thông tin sinh:</strong> <span id="success-birthinfo"></span></p>
+                        
+                        <div class="mt-4 pt-4 border-t border-mystic-gold/20 text-mystic-beige/80 space-y-2">
+                            <p><strong>Bước tiếp theo:</strong> Nhắn tin trực tiếp qua Instagram <a href="https://instagram.com/tarot_hangngay" target="_blank" class="text-mystic-gold font-bold underline">@tarot_hangngay</a> để được lên lịch và tư vấn thanh toán.</p>
+                            <p class="text-[10px] text-mystic-beigeDark italic">*Nếu trình duyệt/ứng dụng Instagram chặn không cho mở Mail tự động, bạn hãy bấm nút <strong>"Copy Thông Tin Đặt Lịch"</strong> bên dưới để dán gửi thẳng qua chat IG cho nhanh nhé!</p>
+                        </div>
+
+                        <!-- Copy and Manual Mail Actions -->
+                        <div class="flex flex-col sm:flex-row justify-center gap-2 pt-2 border-t border-mystic-gold/10">
+                            <button onclick="copyBookingDetails()" type="button" class="bg-mystic-gold text-mystic-deep px-4 py-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 hover:bg-mystic-goldLight transition-all active:scale-95">
+                                <i class="fa-solid fa-copy"></i> Copy Thông Tin Đặt Lịch
+                            </button>
+                            <a id="success-mail-btn" href="#" class="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-envelope"></i> Gửi Mail Thủ Công
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center gap-4">
+                        <a href="https://instagram.com/tarot_hangngay" target="_blank" class="bg-mystic-gold text-mystic-deep px-6 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 hover:bg-white transition-colors shadow-[0_0_15px_rgba(212,175,55,0.3)]"><i class="fa-brands fa-instagram"></i> Nhắn IG Ngay</a>
+                        <button onclick="restartBooking()" class="px-4 text-xs text-mystic-beigeDark hover:text-white underline">Quay lại</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="relative z-10 border-t border-mystic-gold/10 bg-[#0d0704] py-8 text-center text-xs text-mystic-beigeDark">
+            <div class="max-w-6xl mx-auto px-4 space-y-4">
+                <p class="font-serif text-sm tracking-wider text-mystic-gold">TAROT_HANGNGAY</p>
+                <p class="max-w-md mx-auto text-[10px]">Lắng nghe vũ trụ - Giải mã bản thân.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // --- 1. Background Animation ---
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 70; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.5,
+                    opacity: Math.random(),
+                    speed: 0.005 + Math.random() * 0.015
+                });
+            }
+        }
+
+        function drawStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#d4af37';
+            stars.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.globalAlpha = Math.abs(Math.sin(star.opacity));
+                ctx.fill();
+                star.opacity += star.speed;
+                star.y -= 0.15;
+                if (star.y < 0) {
+                    star.y = canvas.height;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+            requestAnimationFrame(drawStars);
+        }
+
+        // --- 2. View Management (SPA Navigation) ---
+        function switchView(viewName) {
+            const landing = document.getElementById('view-landing');
+            const mainApp = document.getElementById('main-app');
+            const astrology = document.getElementById('view-astrology');
+            const tarot = document.getElementById('view-tarot');
+            const header = document.getElementById('main-header');
+            const bookingContainer = document.getElementById('booking-container');
+
+            window.scrollTo(0,0);
+
+            if (viewName === 'landing') {
+                landing.classList.remove('hidden');
+                setTimeout(() => landing.style.opacity = '1', 50);
+                mainApp.classList.add('hidden');
+                mainApp.style.opacity = '0';
+            } else {
+                landing.style.opacity = '0';
+                setTimeout(() => {
+                    landing.classList.add('hidden');
+                    mainApp.classList.remove('hidden');
+                    setTimeout(() => mainApp.style.opacity = '1', 50);
+                    
+                    // Toggle Sub Views
+                    if (viewName === 'astrology') {
+                        astrology.classList.remove('hidden');
+                        tarot.classList.add('hidden');
+                        header.className = "relative z-40 border-b border-mystic-gold/10 bg-mystic-deep/80 backdrop-blur-md sticky top-0 transition-colors duration-500";
+                        bookingContainer.className = "bg-gradient-to-br from-mystic-card to-mystic-deep border border-mystic-gold/30 rounded-3xl p-6 sm:p-10 shadow-2xl relative";
+                    } else if (viewName === 'tarot') {
+                        tarot.classList.remove('hidden');
+                        astrology.classList.add('hidden');
+                        // Adapt theme slightly for Tarot
+                        header.className = "relative z-40 border-b border-[#f4ebd8]/10 bg-[#3d5132]/90 backdrop-blur-md sticky top-0 transition-colors duration-500";
+                        bookingContainer.className = "bg-gradient-to-br from-[#4a613d] to-[#3d5132] border border-[#f4ebd8]/30 rounded-3xl p-6 sm:p-10 shadow-2xl relative";
+                    }
+                }, 500);
+            }
+        }
+
+        // --- 3. Form Logic (Dynamic inputs based on package) ---
+        function handlePackageChange() {
+            const packageVal = document.getElementById('form-package').value;
+            const birthSection = document.getElementById('birth-info-section');
+            const birthInputs = document.querySelectorAll('.birth-input');
+            const submitBtn = document.getElementById('submit-btn');
+
+            // Nếu gói chọn có chứa chữ "Tarot" -> Ẩn thông tin sinh
+            if (packageVal.includes('Tarot')) {
+                birthSection.style.opacity = '0.3';
+                birthSection.style.height = '60px'; // Collapse slightly
+                birthSection.style.overflow = 'hidden';
+                birthSection.querySelector('p').innerHTML = '<i class="fa-solid fa-check text-green-500 mr-1"></i> Dịch vụ Tarot không yêu cầu thông tin ngày giờ sinh.';
+                
+                // Remove required attributes
+                birthInputs.forEach(input => {
+                    input.removeAttribute('required');
+                    input.value = ''; // clear values
+                    input.disabled = true;
+                });
+                
+                submitBtn.className = "w-full py-4 rounded-xl bg-tarot-cream text-tarot-bg font-bold text-sm tracking-wider hover:bg-white transition-all transform hover:-translate-y-0.5 active:scale-95 duration-300";
+
+            } else {
+                // Là dịch vụ Chiêm tinh -> Yêu cầu thông tin
+                birthSection.style.opacity = '1';
+                birthSection.style.height = 'auto';
+                birthSection.querySelector('p').innerHTML = '<i class="fa-solid fa-circle-info mr-1"></i> THÔNG TIN KHAI SINH <span class="text-mystic-beige/70">(Bắt buộc đối với dịch vụ Chiêm Tinh)</span>';
+                
+                birthInputs.forEach(input => {
+                    input.setAttribute('required', 'true');
+                    input.disabled = false;
+                });
+                
+                submitBtn.className = "w-full py-4 rounded-xl bg-gradient-to-r from-mystic-gold to-yellow-500 text-mystic-deep font-bold text-sm tracking-wider hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all transform hover:-translate-y-0.5 active:scale-95 duration-300";
+            }
+        }
+
+        function selectPackage(packageName) {
+            const selectEl = document.getElementById('form-package');
+            selectEl.value = packageName;
+            handlePackageChange(); // trigger logic
+            document.getElementById('dat-lich').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function handleBooking(event) {
+            event.preventDefault();
+            const name = document.getElementById('form-name').value;
+            const ig = document.getElementById('form-ig').value;
+            const pkg = document.getElementById('form-package').value;
+            const email = document.getElementById('form-email').value || 'Không cung cấp';
+            const dob = document.getElementById('form-dob').value;
+            const tob = document.getElementById('form-tob').value;
+            const pob = document.getElementById('form-pob').value;
+            const message = document.getElementById('form-message').value;
+            
+            document.getElementById('success-username').innerText = name;
+            document.getElementById('success-package').innerText = pkg;
+            document.getElementById('success-email').innerText = email;
+            
+            if (pkg.includes('Tarot')) {
+                document.getElementById('success-birth-wrap').style.display = 'none';
+            } else {
+                document.getElementById('success-birth-wrap').style.display = 'block';
+                document.getElementById('success-birthinfo').innerText = `${dob} | ${tob} | ${pob}`;
+            }
+
+            // --- XỬ LÝ GỬI EMAIL ---
+            const targetEmails = "tuantai20224@gmail.com,anthanhha235@gmail.com";
+            const subject = `[Tarot_HangNgay] Đặt lịch mới: ${pkg} - từ ${name}`;
+            
+            let emailBody = `Xin chào,\n\nCó một yêu cầu đặt lịch mới từ biểu mẫu website:\n\n`;
+            emailBody += `• Tên/Nickname: ${name}\n`;
+            emailBody += `• Instagram: @${ig}\n`;
+            emailBody += `• Email khách hàng: ${email}\n`;
+            emailBody += `• Gói dịch vụ: ${pkg}\n\n`;
+            
+            if (!pkg.includes('Tarot')) {
+                emailBody += `--- THÔNG TIN KHAI SINH ---\n`;
+                emailBody += `• Ngày sinh: ${dob}\n`;
+                emailBody += `• Giờ sinh: ${tob}\n`;
+                emailBody += `• Nơi sinh: ${pob}\n\n`;
+            }
+            
+            emailBody += `--- CÂU HỎI / LỜI NHẮN ---\n${message ? message : 'Không có'}\n`;
+            
+            // Lưu nội dung đơn hàng vào biến toàn cầu để khách có thể sao chép nhanh
+            window.currentBookingText = `🔮 THÔNG TIN ĐẶT LỊCH TAROT HẰNG NGÀY 🔮\n\n` + emailBody;
+
+            // Thiết lập link mailto
+            const mailtoLink = `mailto:${targetEmails}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+            const mailBtn = document.getElementById('success-mail-btn');
+            if (mailBtn) {
+                mailBtn.href = mailtoLink;
+            }
+
+            // Đã xóa lệnh tự động mở Mail (window.location.href = mailtoLink)
+            // để tránh lỗi Security Sandbox của trình duyệt/Iframe.
+            // Người dùng sẽ chủ động bấm nút "Gửi Mail Thủ Công" hoặc Copy.
+
+            document.getElementById('booking-form').classList.add('hidden');
+            document.getElementById('booking-success').classList.remove('hidden');
+        }
+
+        // Hàm sao chép nhanh thông tin đơn hàng
+        function copyBookingDetails() {
+            const textToCopy = window.currentBookingText || "";
+            if (!textToCopy) return;
+
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = textToCopy;
+            // Tránh cuộn trang khi chèn phần tử
+            tempTextArea.style.position = "fixed";
+            tempTextArea.style.top = "0";
+            tempTextArea.style.left = "0";
+            tempTextArea.style.opacity = "0";
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    const toast = document.getElementById('copy-toast');
+                    if (toast) {
+                        toast.classList.remove('hidden');
+                        toast.classList.add('flex');
+                        setTimeout(() => {
+                            toast.classList.remove('flex');
+                            toast.classList.add('hidden');
+                        }, 3000);
+                    }
+                }
+            } catch (err) {
+                console.error("Không thể sao chép tự động", err);
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        function restartBooking() {
+            document.getElementById('booking-form').reset();
+            handlePackageChange(); // reset layout
+            document.getElementById('booking-form').classList.remove('hidden');
+            document.getElementById('booking-success').classList.add('hidden');
+        }
+
+        // --- 4. Interactive Tarot Pull (Mini game) ---
+        const tarotCards = [
+            { name: "The Fool", icon: "✨", key: "Khởi đầu, Tự do", mean: "Một hành trình mới đang vẫy gọi. Hãy bỏ lại sợ hãi." },
+            { name: "The Magician", icon: "🔮", key: "Sáng tạo, Hành động", mean: "Bạn có đủ công cụ để hiện thực hóa ước mơ ngay lúc này." },
+            { name: "The Sun", icon: "☀️", key: "Thành công, Vui vẻ", mean: "Mọi thứ sẽ trở nên rõ ràng và rực rỡ nhất." },
+            { name: "The Star", icon: "⭐", key: "Hy vọng, Chữa lành", mean: "Bình yên sẽ trở lại, vũ trụ đang lắng nghe bạn." }
+        ];
+        
+        let hasPulled = false;
+
+        function renderTarotDeck() {
+            const deck = document.getElementById('tarot-deck');
+            deck.innerHTML = '';
+            for (let i=0; i<4; i++) {
+                deck.innerHTML += `
+                    <div class="w-24 h-36 sm:w-32 sm:h-48 cursor-pointer group relative perspective-1000">
+                        <div class="w-full h-full transform-style-3d transition-transform duration-700 hover:scale-105" id="card-${i}" onclick="pullCard(${i})">
+                            <div class="absolute inset-0 backface-hidden rounded-xl border border-tarot-cream/30 bg-tarot-bg flex items-center justify-center shadow-lg">
+                                <span class="text-tarot-cream opacity-50">✦</span>
+                            </div>
+                            <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-xl border-2 border-tarot-accent bg-tarot-cream text-tarot-bg flex flex-col items-center justify-center p-2 text-center">
+                                <span class="text-3xl mb-1" id="c-icon-${i}"></span>
+                                <span class="text-[10px] font-bold" id="c-title-${i}"></span>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        function pullCard(idx) {
+            if(hasPulled) return;
+            hasPulled = true;
+            const data = tarotCards[Math.floor(Math.random() * tarotCards.length)];
+            
+            document.getElementById(`c-icon-${idx}`).innerText = data.icon;
+            document.getElementById(`c-title-${idx}`).innerText = data.name;
+            document.getElementById(`card-${idx}`).style.transform = 'rotateY(180deg)';
+
+            setTimeout(() => {
+                const res = document.getElementById('reading-result');
+                document.getElementById('result-card-title').innerText = data.name;
+                document.getElementById('result-card-keywords').innerText = `Keyword: ${data.key}`;
+                document.getElementById('result-card-meaning').innerText = data.mean;
+                res.classList.remove('hidden');
+            }, 600);
+        }
+
+        function resetTarot() {
+            hasPulled = false;
+            document.getElementById('reading-result').classList.add('hidden');
+            renderTarotDeck();
+        }
+
+        // Init App
+        window.onload = function() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            drawStars();
+            renderTarotDeck();
+        };
+    </script>
+</body>
+</html>
